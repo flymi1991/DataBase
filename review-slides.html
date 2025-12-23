@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据库测试试卷点评</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            height: 100vh;
+            overflow: hidden;
+            color: #2c3e50;
+        }
+
+        .container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .slide {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 95%;
+            max-width: 1400px;
+            height: 92vh;
+            padding: 50px 70px;
+            display: none;
+            flex-direction: column;
+            animation: slideInLeft 0.4s ease-out;
+        }
+
+        .slide.active {
+            display: flex;
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-80px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #f4a261;
+        }
+
+        .question-number {
+            font-size: 18px;
+            color: #7f8c8d;
+            font-weight: 500;
+        }
+
+        .question-type {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 24px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 20px;
+        }
+
+        .content::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .content::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
+        }
+
+        .question-text {
+            font-size: 28px;
+            font-weight: 600;
+            color: #1a3a52;
+            margin-bottom: 35px;
+            line-height: 1.6;
+        }
+
+        .options {
+            margin-bottom: 35px;
+        }
+
+        .option {
+            background: #f8f9fa;
+            padding: 18px 25px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            font-size: 20px;
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .option.correct {
+            background: #d4edda;
+            border-left-color: #28a745;
+            font-weight: 600;
+        }
+
+        .answer-section {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            padding: 25px 30px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            border-left: 5px solid #4caf50;
+            opacity: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: all 0.4s ease;
+        }
+
+        .answer-section.visible {
+            opacity: 1;
+            max-height: 2000px;
+        }
+
+        .answer-label {
+            font-size: 16px;
+            color: #2e7d32;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .answer-text {
+            font-size: 22px;
+            color: #1b5e20;
+            font-weight: 600;
+        }
+
+        .commentary {
+            background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+            padding: 25px 30px;
+            border-radius: 12px;
+            border-left: 5px solid #f4a261;
+            opacity: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: all 0.4s ease;
+        }
+
+        .commentary.visible {
+            opacity: 1;
+            max-height: 2000px;
+        }
+
+        .commentary-label {
+            font-size: 16px;
+            color: #e65100;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .commentary-label::before {
+            content: "💡";
+            margin-right: 10px;
+            font-size: 20px;
+        }
+
+        .commentary-text {
+            font-size: 20px;
+            color: #bf360c;
+            line-height: 1.7;
+        }
+
+        .hint {
+            text-align: center;
+            padding: 15px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 8px;
+            color: #667eea;
+            font-size: 16px;
+            margin-top: 20px;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+
+        .hint.hidden {
+            opacity: 0;
+            max-height: 0;
+            padding: 0;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 2px solid #ecf0f1;
+        }
+
+        .nav-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 35px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .nav-btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .progress-info {
+            font-size: 18px;
+            color: #7f8c8d;
+            font-weight: 600;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #ecf0f1;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+
+        .title-slide .question-text {
+            font-size: 48px;
+            text-align: center;
+            margin-top: 100px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .title-slide .subtitle {
+            text-align: center;
+            font-size: 24px;
+            color: #7f8c8d;
+            margin-top: 30px;
+        }
+
+        .code-block {
+            background: #282c34;
+            color: #abb2bf;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 16px;
+            overflow-x: auto;
+            margin: 15px 0;
+            line-height: 1.6;
+            white-space: pre;
+        }
+
+        .true-false {
+            display: inline-block;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .true-false.correct {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .true-false.wrong {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .table-result {
+            margin: 20px 0;
+            overflow-x: auto;
+        }
+
+        .table-result table {
+            border-collapse: collapse;
+            width: 100%;
+            background: white;
+        }
+
+        .table-result th,
+        .table-result td {
+            border: 2px solid #667eea;
+            padding: 12px;
+            text-align: center;
+            font-size: 18px;
+        }
+
+        .table-result th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+        }
+
+        /* 侧边栏样式 */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100vh;
+            width: 280px;
+            background: linear-gradient(180deg, #1e3c72 0%, #2a5298 100%);
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.3);
+            transform: translateX(-280px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.open {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .sidebar-title {
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 0;
+        }
+
+        .sidebar-nav::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar-nav::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-nav::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: rgba(255, 255, 255, 0.85);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .nav-item.active {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            border-left-color: #f4a261;
+        }
+
+        .nav-item-number {
+            width: 28px;
+            height: 28px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+
+        .nav-item.active .nav-item-number {
+            background: #f4a261;
+        }
+
+        .nav-item-type {
+            font-size: 11px;
+            padding: 2px 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+
+        .nav-section {
+            padding: 10px 20px 5px;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* 侧边栏切换按钮 */
+        .sidebar-toggle {
+            position: fixed;
+            left: 20px;
+            top: 20px;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.7);
+        }
+
+        .sidebar-toggle.sidebar-open {
+            left: 300px;
+        }
+
+        .hamburger {
+            width: 22px;
+            height: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .hamburger span {
+            display: block;
+            height: 2px;
+            background: white;
+            border-radius: 1px;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-toggle.sidebar-open .hamburger span:nth-child(1) {
+            transform: rotate(45deg) translate(5px, 5px);
+        }
+
+        .sidebar-toggle.sidebar-open .hamburger span:nth-child(2) {
+            opacity: 0;
+        }
+
+        .sidebar-toggle.sidebar-open .hamburger span:nth-child(3) {
+            transform: rotate(-45deg) translate(5px, -5px);
+        }
+
+        /* 遮罩层 */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 999;
+        }
+
+        .sidebar-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* 调整container在侧边栏打开时的位置 */
+        .container {
+            transition: margin-left 0.3s ease;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 侧边栏切换按钮 -->
+    <button class="sidebar-toggle" onclick="toggleSidebar()" title="打开/关闭导航">
+        <div class="hamburger">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+    </button>
+
+    <!-- 遮罩层 -->
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <!-- 侧边栏 -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2 class="sidebar-title">📚 题目导航</h2>
+        </div>
+        <div class="sidebar-nav" id="sidebarNav">
+            <!-- 导航项将由JavaScript动态生成 -->
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Title Slide -->
+        <div class="slide active title-slide">
+            <div class="header">
+                <div class="question-number">课程复习</div>
+                <div class="question-type">数据库技术</div>
+            </div>
+            <div class="content">
+                <div class="question-text">25-26学年第一学期<br>数据库自测卷点评</div>
+                <div class="subtitle">共50题 | 单选题、判断题、简答题、编程题、计算题、论述题</div>
+            </div>
+            <div class="navigation">
+                <button class="nav-btn" disabled>上一题</button>
+                <div>
+                    <div class="progress-info">0 / 51</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 0%"></div>
+                    </div>
+                </div>
+                <button class="nav-btn" onclick="nextSlide()">开始复习 →</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                type: "单选题",
+                number: 1,
+                question: "数据库技术的根本目标是要解决数据的",
+                options: ["A. 存储问题", "B. 共享问题", "C. 安全问题", "D. 保护问题"],
+                correct: "B",
+                commentary: "数据库技术的核心思想是数据共享。虽然存储、安全和保护都很重要，但共享是数据库系统的根本目标，它通过统一管理和控制数据，实现多用户、多应用共享数据资源，减少数据冗余，提高数据一致性。"
+            },
+            {
+                type: "单选题",
+                number: 2,
+                question: "创建表时，指定的列的默认值可以用以下哪一项( )。",
+                options: ["A. NOT NULL", "B. DEFAULT", "C. PRIMARY KEY", "D. CALL"],
+                correct: "B",
+                commentary: "DEFAULT关键字用于指定列的默认值。当插入数据时，如果未提供该列的值，系统会自动使用默认值。NOT NULL是非空约束，PRIMARY KEY是主键约束，CALL不是SQL标准关键字。"
+            },
+            {
+                type: "单选题",
+                number: 3,
+                question: "下列描述正确的是",
+                options: ["A. 一个数据库可以包含多个数据表", "B. 一个数据库只能包含一个数据表", "C. 一个数据表可以包含多个数据库", "D. 数据库和数据表之间是多对多的关系"],
+                correct: "A",
+                commentary: "数据库是数据表的容器，一个数据库可以包含多个数据表，这是数据库系统的基本组织结构。数据表不能包含数据库，数据库和数据表是一对多的包含关系。"
+            },
+            {
+                type: "单选题",
+                number: 4,
+                question: "下面哪个类型不是MySQL中常用的数据类型。",
+                options: ["A. TIME", "B. VAR", "C. CHAR", "D. INT"],
+                correct: "B",
+                commentary: "MySQL中没有VAR这个数据类型。常用的字符串类型是VARCHAR（可变长度）和CHAR（固定长度），TIME是时间类型，INT是整数类型。VAR可能是VARCHAR的简写误解。"
+            },
+            {
+                type: "单选题",
+                number: 5,
+                question: "关系数据库中，元组的集合称为关系。通常标识元组的属性或最小属性组称为( )",
+                options: ["A. 主键", "B. 索引", "C. 标记", "D. 字段"],
+                correct: "A",
+                commentary: "主键（Primary Key）是能够唯一标识元组（记录）的属性或最小属性组合。主键具有唯一性和非空性，是关系模式中最重要的完整性约束。索引用于加速查询，字段是列的概念。"
+            },
+            {
+                type: "单选题",
+                number: 6,
+                question: "修改数据表结构的命令格式是",
+                options: ["A. change table 数据库表名；", "B. alter table 数据库表名；", "C. update 数据库表名；", "D. modify table 数据库表名；"],
+                correct: "B",
+                commentary: "ALTER TABLE是SQL标准中修改表结构的命令，可以添加、删除、修改列，添加约束等。UPDATE用于修改表中的数据内容，而不是表结构。CHANGE和MODIFY是ALTER TABLE的子句，不能单独使用。"
+            },
+            {
+                type: "单选题",
+                number: 7,
+                question: "学校有多个部门和多名老师，每名老师只能属于一个部门，一个部门可以有多名老师，则从老师到部门的联系类型是( )",
+                options: ["A. 1:M 联系", "B. M:N 联系", "C. M:1 联系", "D. 1:1 联系"],
+                correct: "C",
+                commentary: "这是一个典型的多对一关系。多名老师（M）对应一个部门（1），从老师的角度看部门，就是M:1联系。如果从部门的角度看老师，则是1:M联系。注意题目问的是'从老师到部门'的联系。"
+            },
+            {
+                type: "单选题",
+                number: 8,
+                question: "若要求在课程Course表中查找课程类别Category属性还没有输入数据的记录，应该使用哪个SQL语句",
+                options: ["A. SELECT * FROM Course WHERE Category = 0;", "B. SELECT * FROM Course WHERE Category IS NULL;", "C. SELECT * FROM Course WHERE Category IS NOT NULL;", "D. SELECT * FROM Course WHERE Category = NULL;"],
+                correct: "B",
+                commentary: "在SQL中，NULL表示未知或缺失的数据。判断NULL值必须使用IS NULL或IS NOT NULL，不能使用等号（=）或不等号（!=）。Category = NULL的写法是错误的，永远不会返回结果。"
+            },
+            {
+                type: "单选题",
+                number: 9,
+                question: "在满足实体完整性约束的条件下,( )。",
+                options: ["A. 一个关系中可以没有候选关键字", "B. 一个关系中只能有一个候选关键字", "C. 一个关系中必须有多个候选关键字", "D. 一个关系中应该有一个或多个候选关键字"],
+                correct: "D",
+                commentary: "实体完整性要求每个关系必须有主键，而主键是从候选键中选择的。因此，一个关系至少要有一个候选键（可以只有一个，也可以有多个）。候选键是能够唯一标识元组的最小属性集。"
+            },
+            {
+                type: "单选题",
+                number: 10,
+                question: "下列关于数据库的叙述中，正确的是( )。",
+                options: ["A. 数据库减少了数据冗余", "B. 数据库用来存储非结构化数据", "C. 数据库中的数据一致性是指数据类型的一致", "D. 数据库冗余度低但不易扩充"],
+                correct: "A",
+                commentary: "数据库系统通过集中管理数据，避免了文件系统中的数据重复存储，从而减少了数据冗余。传统关系数据库主要存储结构化数据，数据一致性指的是数据在逻辑上的正确性和相容性，数据库系统通常具有良好的可扩展性。"
+            },
+            {
+                type: "单选题",
+                number: 11,
+                question: "保护数据库，防止未经授权或不合法的使用造成的数据泄漏、非法更改或破坏。这是指数据的( )。",
+                options: ["A. 安全性", "B. 完整性", "C. 并发控制", "D. 恢复"],
+                correct: "A",
+                commentary: "数据安全性是指保护数据库防止非法访问、使用、泄露、破坏等。完整性是保证数据的正确性和相容性，并发控制是协调多用户同时访问，恢复是指故障后的数据恢复。"
+            },
+            {
+                type: "单选题",
+                number: 12,
+                question: "模糊查找 like 'A%_B%C'，下面哪个结果能够被找到",
+                options: ["A. ABC", "B. ADCB", "C. ABDC", "D. ADBC"],
+                correct: "D",
+                commentary: "在LIKE模式中，%匹配任意个字符（包括0个），_匹配单个字符。'A%_B%C'表示：以A开头，然后任意个字符，然后必须有一个字符，然后是B，然后任意个字符，最后是C。ADBC符合：A + D（任意） + B（单个_后的B） + C。"
+            },
+            {
+                type: "单选题",
+                number: 13,
+                question: "数据库(DB)、数据库管理系统(DBMS)、数据库系统(DBS)三者之间的关系是: ( )",
+                options: ["A. DB包含DBMS和DBS", "B. DBS包含DB和DBMS", "C. DBMS包含DB和DBS", "D. DBS与DB和DBMS是不同的概念，它们之间无关"],
+                correct: "B",
+                commentary: "数据库系统(DBS)是一个完整的系统，包含数据库(DB)、数据库管理系统(DBMS)、应用程序和数据库管理员。DBS = DB + DBMS + 应用系统 + 用户。这是数据库领域的基本概念层次。"
+            },
+            {
+                type: "单选题",
+                number: 14,
+                question: "当选择一个数值数据类型时，不需要考虑什么因素。",
+                options: ["A. 列值所需要的存储空间数量", "B. 列的精度与标度(适用于浮点与定点数)", "C. 设计者的习惯", "D. 数据类型数值的取值范围"],
+                correct: "C",
+                commentary: "选择数据类型应该基于技术和业务需求，包括存储空间、精度、取值范围等客观因素。设计者的个人习惯不应该作为选择数据类型的依据，应该遵循最佳实践和系统性能要求。"
+            },
+            {
+                type: "单选题",
+                number: 15,
+                question: "数据库设计需求分析阶段获得成果有",
+                options: ["A. 程序文档、数据字典和数据流图", "B. 需求说明文档、程序文档和数据流图", "C. 需求说明文档、数据字典和数据流图", "D. 需求说明文档、数据字典和程序文档"],
+                correct: "C",
+                commentary: "需求分析阶段的主要成果包括：需求说明文档（描述用户需求）、数据字典（定义数据元素）和数据流图（展示数据流动）。程序文档是后期实施阶段的产物，不属于需求分析阶段。"
+            },
+            {
+                type: "单选题",
+                number: 16,
+                question: "SELECT语句的完整语法较复杂，但至少包括的部分是( )。",
+                options: ["A. 仅SELECT", "B. SELECT，FROM", "C. SELECT，GROUP", "D. SELECT，INTO"],
+                correct: "B",
+                commentary: "SELECT语句的基本语法至少需要SELECT和FROM两个子句。SELECT指定要查询的列，FROM指定数据来源（表）。虽然FROM在某些数据库中可以省略（如SELECT 1+1），但完整的查询通常需要FROM子句。"
+            },
+            {
+                type: "单选题",
+                number: 17,
+                question: "下列关于索引的描述中，正确的是",
+                options: ["A. 大量使用索引可以提高数据库的整体性能", "B. 创建索引之后可以进行全表扫描。", "C. 索引会加快数据增删改的执行速度。", "D. 索引可以用于快速找到想要的记录"],
+                correct: "D",
+                commentary: "索引的主要作用是加速查询，通过创建数据结构（如B树）快速定位记录。但索引并非越多越好，过多索引会占用存储空间，降低插入、删除、更新的速度。索引不影响全表扫描的能力，但目的是避免全表扫描。"
+            },
+            {
+                type: "单选题",
+                number: 18,
+                question: "E-R图中的属性用什么图形表示( )。",
+                options: ["A. 矩形", "B. 菱形", "C. 平行四边形", "D. 椭圆形"],
+                correct: "D",
+                commentary: "在E-R图中：椭圆形表示属性，矩形表示实体，菱形表示联系。这是数据库概念设计中E-R模型的标准表示方法，需要牢记这些基本图形符号的含义。"
+            },
+            {
+                type: "单选题",
+                number: 19,
+                question: "修改数据库表结构用以下哪一项( )。",
+                options: ["A. UPDATE", "B. CREATE", "C. UPDATED", "D. ALTER"],
+                correct: "D",
+                commentary: "ALTER是修改数据库对象结构的DDL命令，ALTER TABLE用于修改表结构。UPDATE是DML命令，用于修改数据内容。CREATE用于创建新对象。UPDATED不是SQL关键字。"
+            },
+            {
+                type: "单选题",
+                number: 20,
+                question: "下列关于数据字典组成部分的描述中，不正确的是",
+                options: ["A. 数据项与数据结构", "B. 数据处理过程", "C. 数据流与数据存储", "D. 数据备份与恢复"],
+                correct: "D",
+                commentary: "数据字典主要包括：数据项、数据结构、数据流、数据存储、数据处理过程等。这些都是对系统中数据的静态描述。数据备份与恢复是数据库运维管理的内容，不属于数据字典的组成部分。"
+            },
+            {
+                type: "判断题",
+                number: 21,
+                question: "聚合函数SUM可以用来统计某个数值属性值的总和。",
+                correct: "正确",
+                commentary: "SUM()是SQL标准聚合函数之一，专门用于计算数值列的总和。其他常用聚合函数还包括COUNT（计数）、AVG（平均值）、MAX（最大值）、MIN（最小值）等。"
+            },
+            {
+                type: "判断题",
+                number: 22,
+                question: "varchar是不固定长度字符串数据类型。",
+                correct: "正确",
+                commentary: "VARCHAR是可变长度字符串类型，只占用实际存储内容的长度加上长度标识符。与之对比，CHAR是固定长度类型，不足部分会用空格填充。VARCHAR更节省存储空间，适合存储长度变化较大的字符串。"
+            },
+            {
+                type: "判断题",
+                number: 23,
+                question: "数据库系统其实就是一个应用软件。",
+                correct: "错误",
+                commentary: "数据库系统(DBS)不仅仅是应用软件，它是一个完整的系统，包括硬件、软件（数据库、DBMS、应用程序）、数据和人员（用户、DBA）。它是一个综合性的数据管理环境，而不是单纯的应用软件。"
+            },
+            {
+                type: "判断题",
+                number: 24,
+                question: "E-R图是数据库设计的工具之一，它的一般适用于建立数据库的概念模型。",
+                correct: "正确",
+                commentary: "E-R图（实体-联系图）是概念设计阶段的主要工具，用于描述现实世界的实体、属性及实体间的联系，独立于具体的数据库管理系统。它将现实世界抽象为概念模型，是连接需求分析和逻辑设计的桥梁。"
+            },
+            {
+                type: "判断题",
+                number: 25,
+                question: "根据关系模式的完整性规则，一个关系中的主码不允许为空值。",
+                correct: "正确",
+                commentary: "这是实体完整性规则的核心要求。主键必须唯一且非空，不能取NULL值。这确保了每个元组都能被唯一标识，是关系数据库的基本完整性约束之一。"
+            },
+            {
+                type: "判断题",
+                number: 26,
+                question: "对数据库操作的SQL语句中，where和having的用法完全一样。",
+                correct: "错误",
+                commentary: "WHERE和HAVING用法不同：WHERE用于过滤行记录，在分组前执行，不能使用聚合函数；HAVING用于过滤分组结果，在分组后执行，可以使用聚合函数。例如：WHERE price > 100（过滤行），HAVING AVG(price) > 100（过滤分组）。"
+            },
+            {
+                type: "判断题",
+                number: 27,
+                question: "SELECT语句只能用于查询某一个表的数据。",
+                correct: "错误",
+                commentary: "SELECT语句可以查询多个表的数据，通过JOIN连接、子查询、UNION等方式实现。多表查询是SQL的重要功能，可以组合多个表的数据，实现复杂的查询需求。"
+            },
+            {
+                type: "判断题",
+                number: 28,
+                question: "在模糊查询中可以使用LIKE结合通配符实现，其中_代表单个字符。",
+                correct: "正确",
+                commentary: "在SQL的LIKE模式匹配中，_（下划线）匹配任意单个字符，%（百分号）匹配任意个字符（包括0个）。例如：'A_C'可以匹配ABC、ADC等，'A%C'可以匹配AC、ABC、ABDC等。"
+            },
+            {
+                type: "判断题",
+                number: 29,
+                question: "create user可以用来创建数据库用户。",
+                correct: "正确",
+                commentary: "CREATE USER是数据库管理员用来创建新用户账户的DDL语句。语法通常为：CREATE USER 'username'@'host' IDENTIFIED BY 'password'。创建用户后还需要使用GRANT语句授予相应的权限。"
+            },
+            {
+                type: "判断题",
+                number: 30,
+                question: "在数据库系统中，视图是真实存在的表。",
+                correct: "错误",
+                commentary: "视图是虚拟表，不存储实际数据，只存储查询语句（SELECT语句）。当查询视图时，系统会执行视图定义中的SELECT语句，从基础表中获取数据。视图提供了数据的逻辑独立性和安全性。"
+            },
+            {
+                type: "简答题",
+                number: 31,
+                question: "创建商品营销管理系统数据库GMS，并在其中创建三个数据表staff、goods、sales。（5分）",
+                answer: "create database gms;\n\ncreate table staff (\n    cid varchar(20) primary key comment '员工编号',\n    cname varchar(30) comment '员工姓名',\n    cage int comment '员工年龄',\n    csex varchar(4) comment '员工性别'\n);\n\ncreate table goods (\n    gid varchar(10) primary key comment '商品代码',\n    gname varchar(50) comment '商品名称',\n    gprice decimal(10,2) comment '商品单价'\n);\n\ncreate table sales (\n    cid varchar(20) comment '员工编号',\n    gid varchar(10) comment '商品代码',\n    sdate date comment '销售日期',\n    samount int comment '销售数量',\n    primary key(cid, gid, sdate)\n);",
+                commentary: "考察要点：1) 正确使用CREATE DATABASE创建数据库；2) 正确定义表结构，包括字段名、数据类型、主键约束；3) 复合主键的定义方法；4) 注释的使用增强可读性。注意sales表使用了联合主键(cid, gid, sdate)，因为一名员工同一天可以多次销售同一商品。"
+            },
+            {
+                type: "简答题",
+                number: 32,
+                question: "插入如下两条员工信息。\n('c000101','李丽',18,'女')\n('c000102','张凯',17,'男')",
+                answer: "insert into staff values\n    ('c000101', '李丽', 18, '女'),\n    ('c000102', '张凯', 17, '男');",
+                commentary: "考察要点：1) INSERT INTO语句的基本语法；2) 多行插入的写法，用逗号分隔多个值组；3) 字符串使用单引号；4) 值的顺序要与表结构的列顺序一致。多行插入比多条INSERT语句效率更高。"
+            },
+            {
+                type: "简答题",
+                number: 33,
+                question: "修改员工信息，将员工编号为'c000101'的姓名更改为'张美丽'。",
+                answer: "update staff\nset cname = '张美丽'\nwhere cid = 'c000101';",
+                commentary: "考察要点：1) UPDATE语句的基本语法；2) SET子句指定要修改的列和新值；3) WHERE子句精确定位要修改的记录；4) WHERE子句非常重要，如果省略会修改所有记录。务必养成使用WHERE的习惯。"
+            },
+            {
+                type: "简答题",
+                number: 34,
+                question: "查询2021年8月的销售信息。",
+                answer: "select *\nfrom sales\nwhere sdate between '2021-8-1' and '2021-8-31';\n\n-- 或者使用：\n-- where year(sdate) = 2021 and month(sdate) = 8",
+                commentary: "考察要点：1) 日期范围查询的写法；2) BETWEEN...AND的使用，包含边界值；3) 日期格式的正确书写；4) 也可以使用YEAR()和MONTH()函数，或者用>= 和 < 来表示日期范围。注意BETWEEN是闭区间。"
+            },
+            {
+                type: "简答题",
+                number: 35,
+                question: "创建一个名为v_staff的视图，显示18岁及以下的员工号、员工名及其年龄。",
+                answer: "create view v_staff as\nselect cid, cname, cage\nfrom staff\nwhere cage <= 18;",
+                commentary: "考察要点：1) CREATE VIEW语句的语法；2) 视图定义中包含SELECT查询；3) WHERE子句实现条件过滤；4) 视图是虚拟表，不存储数据，每次查询视图时会执行其定义的SELECT语句。视图常用于简化复杂查询、提供数据安全性。"
+            },
+            {
+                type: "简答题",
+                number: 36,
+                question: "查询编号为'c000101'员工销售的商品信息(包括商品代码、商品名称、商品单价)，要求使用子查询。",
+                answer: "select goods.*\nfrom goods\nwhere gid in (\n    select gid\n    from sales\n    where cid = 'c000101'\n);",
+                commentary: "考察要点：1) 子查询的基本结构；2) IN操作符的使用；3) 子查询返回商品代码列表，外层查询根据这些代码查找商品信息；4) 也可以使用EXISTS子查询。子查询是SQL中处理复杂查询的重要技术。"
+            },
+            {
+                type: "简答题",
+                number: 37,
+                question: "查询每个员工的销售信息(包括员工号、员工名称、员工年龄、销售产品总数)，并按照销售产品总数降序排序，要求用连接查询。",
+                answer: "select staff.cid, cname, cage, sum(samount) as total\nfrom staff join sales\non staff.cid = sales.cid\ngroup by staff.cid, cname, cage\norder by sum(samount) desc;",
+                commentary: "考察要点：1) JOIN连接查询的语法；2) GROUP BY分组统计；3) SUM聚合函数计算总数；4) ORDER BY排序，DESC降序；5) 分组时要包含SELECT中的非聚合列。这是一个综合性题目，考察了多表连接、分组、聚合、排序等知识点。"
+            },
+            {
+                type: "简答题",
+                number: 38,
+                question: "为goods表的gname字段创建普通索引idx_goods_name",
+                answer: "create index idx_goods_name on goods(gname);",
+                commentary: "考察要点：1) CREATE INDEX语句的基本语法；2) 索引命名规范（idx_表名_列名）；3) 为经常用于查询条件、连接条件、排序的列创建索引可以提高查询性能；4) 但索引会占用存储空间，降低插入更新性能，需要权衡。"
+            },
+            {
+                type: "简答题",
+                number: 39,
+                question: "查询每件商品的商品代码、总销量，并按总销量降序排序。",
+                answer: "select gid, sum(samount) as total_sales\nfrom sales\ngroup by gid\norder by sum(samount) desc;",
+                commentary: "考察要点：1) 按商品分组统计；2) SUM函数计算总销量；3) 使用别名增强可读性；4) 降序排序。这是典型的分组统计查询，GROUP BY按商品分组，聚合函数计算每组的汇总值。"
+            },
+            {
+                type: "计算题",
+                number: 48,
+                question: "有如下两个关系R和S，其中R={(1,1,1),(1,2,2),(2,2,2)，S={(1,2,2),(1,3,2),(2,2,1)}请分析R∪S、R-S、R∩S与笛卡尔积的结果。",
+                answer: "R∪S={(1,1,1),(1,2,2),(2,2,2),(1,3,2),(2,2,1)}\nR-S={(1,1,1),(2,2,2)}\nR∩S={(1,2,2)}\nR×S={(1,1,1,1,2,2),(1,2,2,1,2,2),(2,2,2,1,2,2),(1,1,1,1,3,2),(1,2,2,1,3,2),(2,2,2,1,3,2),(1,1,1,2,2,1),(1,2,2,2,2,1),(2,2,2,2,2,1)}",
+                commentary: "考察要点：1) 并集操作自动去除重复元组；2) 差集R-S返回只在R中存在的元组；3) 交集要求元组完全相同（所有属性值都相同）；4) 笛卡尔积产生m×n个元组；5) 这些是关系代数的基本运算，是SQL查询的理论基础。注意区分集合运算和连接运算。"
+            },
+            {
+                type: "计算题",
+                number: 49,
+                question: "有如下关系，每个系有多名教师，每个教师只属于一个系，每个系只有1名系主任。\n\n教师号  教师姓名  性别  年龄  所在系  系主任\n04850   王伟     男    35   数字媒体技术系  蒋军\n00342   刘兵     男    32   软件工程系      胡曼\n\n请分析以下问题：\n（1）该关系中的函数依赖，它存在什么问题，不符合哪一范式？（3分）\n（2）请利用规范化理论，将该关系分解到3NF，具体分解结果是什么？（2分）",
+                answer: "（1）函数依赖分析：\n- 教师号 → 教师姓名、性别、年龄、所在系\n- 所在系 → 系主任\n- 因此存在传递依赖：教师号 → 所在系 → 系主任\n\n存在的问题：\n- 数据冗余：系主任信息在每个教师记录中重复\n- 插入异常：无法在没有教师的情况下记录系信息\n- 删除异常：删除某系最后一名教师会丢失系信息\n- 修改异常：修改系主任需要修改多条记录\n\n不符合：第二范式(2NF)，因为存在传递依赖\n\n（2）分解到3NF：\n\n教师表(教师号, 教师姓名, 性别, 年龄, 所在系)\n主键：教师号\n\n系表(系名, 系主任)\n主键：系名\n\n说明：消除了传递依赖，每个非主属性都直接依赖于主键",
+                commentary: "考察要点：1) 函数依赖的识别能力；2) 传递依赖的判断；3) 理解范式理论及其实际意义；4) 规范化分解的方法；5) 分解后保持无损连接和函数依赖。这道题体现了数据库设计理论在实践中的重要性，良好的规范化设计可以避免数据异常。"
+            },
+            {
+                type: "论述题",
+                number: 50,
+                question: "根据以下语义画出E-R图，并注明属性和联系类型：\n- 学生有学号、姓名、年龄、性别等属性\n- 课程有课程号、课程名、学分等属性\n- 一个学生可以选修多门课程\n- 一门课程可以被多个学生选修\n- 学生选修课程有成绩属性",
+                answer: "E-R图描述（文字表示）：\n\n实体1：学生（矩形）\n属性（椭圆）：\n- 学号（下划线，表示主键）\n- 姓名\n- 年龄\n- 性别\n\n实体2：课程（矩形）\n属性（椭圆）：\n- 课程号（下划线，表示主键）\n- 课程名\n- 学分\n\n联系：选修（菱形）\n- 学生与课程之间的联系\n- 联系类型：M:N（多对多）\n- 联系属性：成绩（椭圆连接到菱形）\n\n图示结构：\n学生 ---- M ---- [选修] ---- N ---- 课程\n              (成绩)\n\n说明：\n1. 矩形框表示实体\n2. 椭圆表示属性\n3. 菱形表示联系\n4. M:N表示多对多联系\n5. 成绩作为联系的属性",
+                commentary: "考察要点：1) E-R图的三要素：实体、属性、联系；2) 正确使用图形符号；3) 识别多对多联系；4) 联系属性的正确放置；5) 主键的标识方法。注意成绩是联系的属性而非实体的属性，因为它依赖于学生和课程的组合。这是E-R建模的经典案例。"
+            },
+            {
+                type: "论述题",
+                number: 51,
+                question: "将上述E-R图转换为关系模式（要求1:1和1:n的合并转换），注明主码和外码。并分析各关系模式属于第几范式（不必分析BCNF及以上范式）。",
+                answer: "关系模式转换：\n\n1. 学生(学号, 姓名, 年龄, 性别)\n   主码：学号\n   外码：无\n\n2. 课程(课程号, 课程名, 学分)\n   主码：课程号\n   外码：无\n\n3. 选修(学号, 课程号, 成绩)\n   主码：(学号, 课程号) [复合主键]\n   外码：学号 → 学生(学号)\n        课程号 → 课程(课程号)\n\n范式分析：\n\n学生关系：\n- 满足1NF：所有属性都是原子值\n- 满足2NF：非主属性完全依赖于主键\n- 满足3NF：不存在传递依赖\n结论：第三范式(3NF)\n\n课程关系：\n- 满足1NF：所有属性都是原子值\n- 满足2NF：非主属性完全依赖于主键\n- 满足3NF：不存在传递依赖\n结论：第三范式(3NF)\n\n选修关系：\n- 满足1NF：所有属性都是原子值\n- 满足2NF：成绩完全依赖于(学号,课程号)\n- 满足3NF：不存在传递依赖\n结论：第三范式(3NF)\n\n转换说明：\nM:N联系需要单独建立关系模式，联系的属性成为该关系的普通属性，两端实体的主键共同构成复合主键。",
+                commentary: "考察要点：1) M:N联系转换为独立关系；2) 主键和外键的正确标识；3) 复合主键的使用；4) 参照完整性约束；5) 范式的判断标准。转换规则：1:1和1:N可以合并，M:N必须独立。每个关系都达到3NF，设计合理，无数据冗余和异常。这是从概念模型到逻辑模型的关键转换过程。"
+            }
+        ];
+
+        let currentSlide = 0;
+        let answerRevealed = false;
+        const totalSlides = questions.length + 1;
+
+        function createQuestionSlide(q, index) {
+            let optionsHTML = '';
+            let answerHTML = '';
+
+            if (q.type === "判断题") {
+                const isCorrect = q.correct === "正确";
+                answerHTML = `
+                    <div class="answer-section">
+                        <div class="answer-label">正确答案</div>
+                        <div class="answer-text">
+                            <span class="true-false ${isCorrect ? 'correct' : 'wrong'}">
+                                ${q.correct}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            } else if (q.options) {
+                optionsHTML = `
+                    <div class="options">
+                        ${q.options.map(opt => {
+                    const letter = opt.charAt(0);
+                    const isCorrect = letter === q.correct;
+                    return `<div class="option ${isCorrect ? 'correct' : ''}">${opt}</div>`;
+                }).join('')}
+                    </div>
+                `;
+                answerHTML = `
+                    <div class="answer-section">
+                        <div class="answer-label">正确答案</div>
+                        <div class="answer-text">${q.correct}</div>
+                    </div>
+                `;
+            } else if (q.answer) {
+                answerHTML = `
+                    <div class="answer-section">
+                        <div class="answer-label">参考答案</div>
+                        <div class="code-block">${q.answer}</div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="slide" data-slide-index="${index}">
+                    <div class="header">
+                        <div class="question-number">第 ${q.number} 题</div>
+                        <div class="question-type">${q.type}</div>
+                    </div>
+                    <div class="content">
+                        <div class="question-text">${q.question}</div>
+                        ${optionsHTML}
+                        <div class="hint">按 ↓ 键显示答案和点评</div>
+                        ${answerHTML}
+                        <div class="commentary">
+                            <div class="commentary-label">教师点评</div>
+                            <div class="commentary-text">${q.commentary}</div>
+                        </div>
+                    </div>
+                    <div class="navigation">
+                        <button class="nav-btn" onclick="prevSlide()">
+                            ← 上一题
+                        </button>
+                        <div>
+                            <div class="progress-info">${index + 2} / ${totalSlides}</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${((index + 2) / totalSlides) * 100}%"></div>
+                            </div>
+                        </div>
+                        <button class="nav-btn" onclick="nextSlide()">
+                            ${index === questions.length - 1 ? '完成复习' : '下一题 →'}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        const container = document.querySelector('.container');
+        questions.forEach((q, index) => {
+            container.innerHTML += createQuestionSlide(q, index);
+        });
+
+        function updateSlide() {
+            const slides = document.querySelectorAll('.slide');
+            slides.forEach((slide, index) => {
+                slide.classList.toggle('active', index === currentSlide);
+            });
+            answerRevealed = false;
+            hideAnswers();
+        }
+
+        function hideAnswers() {
+            const activeSlide = document.querySelectorAll('.slide')[currentSlide];
+            if (activeSlide && !activeSlide.classList.contains('title-slide')) {
+                const answerSection = activeSlide.querySelector('.answer-section');
+                const commentary = activeSlide.querySelector('.commentary');
+                const hint = activeSlide.querySelector('.hint');
+
+                if (answerSection) answerSection.classList.remove('visible');
+                if (commentary) commentary.classList.remove('visible');
+                if (hint) hint.classList.remove('hidden');
+            }
+        }
+
+        function revealAnswers() {
+            if (answerRevealed) return;
+
+            const activeSlide = document.querySelectorAll('.slide')[currentSlide];
+            if (activeSlide && !activeSlide.classList.contains('title-slide')) {
+                const answerSection = activeSlide.querySelector('.answer-section');
+                const commentary = activeSlide.querySelector('.commentary');
+                const hint = activeSlide.querySelector('.hint');
+
+                if (answerSection) answerSection.classList.add('visible');
+                if (commentary) commentary.classList.add('visible');
+                if (hint) hint.classList.add('hidden');
+
+                answerRevealed = true;
+            }
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateSlide();
+            } else {
+                if (confirm('恭喜完成所有题目的复习！是否返回开始？')) {
+                    currentSlide = 0;
+                    updateSlide();
+                }
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlide();
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prevSlide();
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                revealAnswers();
+            } else if (e.key === ' ') {
+                e.preventDefault();
+                if (answerRevealed) {
+                    nextSlide();
+                } else {
+                    revealAnswers();
+                }
+            }
+        });
+
+        hideAnswers();
+
+        // 侧边栏功能
+        let sidebarOpen = false;
+
+        function toggleSidebar() {
+            sidebarOpen = !sidebarOpen;
+            const sidebar = document.getElementById('sidebar');
+            const toggle = document.querySelector('.sidebar-toggle');
+            const overlay = document.querySelector('.sidebar-overlay');
+
+            if (sidebarOpen) {
+                sidebar.classList.add('open');
+                toggle.classList.add('sidebar-open');
+                overlay.classList.add('visible');
+            } else {
+                sidebar.classList.remove('open');
+                toggle.classList.remove('sidebar-open');
+                overlay.classList.remove('visible');
+            }
+        }
+
+        function generateSidebarNav() {
+            const sidebarNav = document.getElementById('sidebarNav');
+            let html = '';
+
+            // 添加标题页
+            html += `
+                <div class="nav-item ${currentSlide === 0 ? 'active' : ''}" onclick="goToSlide(0)">
+                    <div class="nav-item-number">🏠</div>
+                    <span>首页</span>
+                    <span class="nav-item-type">封面</span>
+                </div>
+            `;
+
+            // 按题目类型分组
+            let currentType = '';
+            questions.forEach((q, index) => {
+                if (q.type !== currentType) {
+                    currentType = q.type;
+                    html += `<div class="nav-section">${currentType}</div>`;
+                }
+                html += `
+                    <div class="nav-item ${currentSlide === index + 1 ? 'active' : ''}" onclick="goToSlide(${index + 1})">
+                        <div class="nav-item-number">${q.number}</div>
+                        <span>第 ${q.number} 题</span>
+                        <span class="nav-item-type">${q.type.substring(0, 2)}</span>
+                    </div>
+                `;
+            });
+
+            sidebarNav.innerHTML = html;
+        }
+
+        function goToSlide(index) {
+            currentSlide = index;
+            updateSlide();
+            updateSidebarActive();
+            toggleSidebar(); // 跳转后关闭侧边栏
+        }
+
+        function updateSidebarActive() {
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach((item, index) => {
+                item.classList.toggle('active', index === currentSlide);
+            });
+        }
+
+        // 修改原有的updateSlide函数，添加侧边栏更新
+        const originalUpdateSlide = updateSlide;
+        updateSlide = function () {
+            originalUpdateSlide();
+            updateSidebarActive();
+        };
+
+        // 初始化侧边栏导航
+        generateSidebarNav();
+
+        // 添加Escape键关闭侧边栏
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && sidebarOpen) {
+                toggleSidebar();
+            }
+        });
+    </script>
+</body>
+
+</html>
